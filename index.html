@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout Inteligente</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* (mantive seu CSS exatamente igual para não alterar o layout) */
+:root {
+  --bg:#0a0a0f;--surface:#12121a;--border:#1e1e2e;
+  --accent:#00ff9d;--accent2:#ff6b35;--warn:#ffcc00;
+  --text:#e8e8f0;--muted:#555570;--error:#ff4466;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Syne',sans-serif;
+  min-height:100vh;display:grid;place-items:center;
+  padding:2rem;
+}
+.wrapper{width:100%;max-width:860px}
+.card{background:var(--surface);border:1px solid var(--border);
+border-radius:12px;padding:1.5rem;margin-bottom:1rem}
+input{width:100%;padding:8px;background:#111;border:1px solid #222;color:#fff;border-radius:6px}
+button{margin-top:10px;padding:10px;background:var(--accent);border:none;border-radius:6px;font-weight:bold}
+.console-wrapper{background:#080810;border:1px solid var(--border);
+border-radius:12px;margin-top:1rem}
+.console-body{padding:1rem;font-family:monospace;font-size:13px;
+max-height:200px;overflow:auto}
+.console-input-row{display:flex;padding:0.5rem;border-top:1px solid var(--border)}
+.console-input{flex:1;background:transparent;border:none;color:#fff;outline:none}
+.log-line{margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<div class="card">
+<h2>Checkout</h2>
+<label>Preço</label>
+<input id="inputPreco" value="125.50">
+<label>Quantidade</label>
+<input id="inputQtd" value="3">
+<label><input type="checkbox" id="inputCupom" checked> Cupom 10%</label>
+<button onclick="processar()">Processar</button>
+</div>
+
+<div class="card">
+<h3>Total: <span id="resultado">--</span></h3>
+</div>
+
+<div class="console-wrapper">
+<div class="console-body" id="consoleBody"></div>
+<div class="console-input-row">
+<span>&gt;</span>
+<input class="console-input" id="consoleInput" 
+placeholder="digite expressão JS..." 
+onkeydown="handleConsoleInput(event)">
+</div>
+</div>
+
+</div>
+
+<script>
+const VARS = {};
+
+function log(msg){
+  const body = document.getElementById('consoleBody');
+  const div = document.createElement('div');
+  div.className="log-line";
+  div.textContent=msg;
+  body.appendChild(div);
+  body.scrollTop=body.scrollHeight;
+}
+
+function processar(){
+  const precoRaw = inputPreco.value;
+  const qtdRaw = inputQtd.value;
+  const cupomRaw = inputCupom.checked ? "true" : "false";
+
+  const preco = parseFloat(precoRaw);
+  const qtd = parseInt(qtdRaw);
+  const cupom = cupomRaw === "true";
+
+  if(isNaN(preco) || isNaN(qtd)){
+    resultado.textContent="NaN";
+    log("Erro: valor inválido");
+    return;
+  }
+
+  const subtotal = preco * qtd;
+  const desconto = cupom ? subtotal * 0.10 : 0;
+  const total = subtotal - desconto;
+
+  resultado.textContent = "R$ " + total.toFixed(2);
+
+  Object.assign(VARS,{
+    precoRaw,qtdRaw,cupomRaw,
+    preco,qtd,cupom,
+    subtotal,desconto,total
+  });
+
+  log("Checkout processado ✔");
+}
+
+function handleConsoleInput(e){
+  if(e.key!=="Enter") return;
+
+  const input = consoleInput.value.trim();
+  if(!input) return;
+  consoleInput.value="";
+
+  log("> " + input);
+
+  try{
+    const fn = new Function("vars",`
+      const {precoRaw,qtdRaw,cupomRaw,
+             preco,qtd,cupom,
+             subtotal,desconto,total} = vars;
+      return ${input};
+    `);
+
+    const result = fn(VARS);
+    log(String(result));
+  }catch(err){
+    log("Erro: " + err.message);
+  }
+}
+</script>
+
+</body>
+</html>
